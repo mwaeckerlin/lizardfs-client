@@ -4,4 +4,4 @@ One line per task, newest on top: date, status, who asked. An entry is removed w
 
 ## Maintainer orders
 
-- 2026-10-21, implemented, test run open (Marc): master, subfolder, mount options and rsync jobs as environment variables with today's values as defaults (F4, F5).
+- 2026-10-30, open, decision of Marc: base image `ubuntu:20.04` (no newer release carries LizardFS), not headless, runs as root with `SYS_ADMIN`, `/dev/fuse` and AppArmor unconfined, amd64 only
