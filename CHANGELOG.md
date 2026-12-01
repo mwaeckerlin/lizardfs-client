@@ -1,3 +1,6 @@
+- 2026-12-01 **1.0.8**
+    - E2E cleanup now finishes despite further INT or TERM signals, retaining the original result and checkout lock until removal ends. Controlled runner and image-check cases cover both signals; the runner's lock probe waits for the final removal after the build.
+
 - 2026-12-01 **1.0.7**
     - Image-check cleanup now finishes despite a second interruption, retaining its original status and checkout lock until removal completes.
     - Interrupted image checks clean up their private client tag while retaining the interruption status. The test register covers exact image references, the retained lock during cleanup, foreign-tag preservation and INT interruption checks.
