@@ -1,28 +1,40 @@
 # End-to-end stack of tests/run-e2e.sh: a LizardFS master and one chunk
 # server, and the client image under test, which mounts the file system with
 # FUSE as its README documents, writes a file and copies it out with rsync.
-name: lizardfs-client-e2e
+# The project name and the tags of the two built images come from the runner
+# (one per checkout); the machine queue attributes the containers to the run
+# that started them, and the runner removes only a stack whose containers carry
+# its owner.
+x-labels: &labels
+  claude.machine-run: ${PACTA_LOCK_HOLDER_MACHINE:-}
+  lizardfs-client.e2e-owner: ${E2E_OWNER:?run the stack through tests/run-e2e.sh}
 
 services:
   master:
+    labels: *labels
     build:
       context: .
       dockerfile: Dockerfile.master
-    image: mwaeckerlin/lizardfs-client-e2e:master
+    image: mwaeckerlin/lizardfs-client-e2e:master-${E2E_OWNER:?run the stack through tests/run-e2e.sh}
     networks:
       - lizardfs
 
   chunkserver:
+    labels: *labels
     build:
       context: .
       dockerfile: Dockerfile.chunkserver
-    image: mwaeckerlin/lizardfs-client-e2e:chunkserver
+    image: mwaeckerlin/lizardfs-client-e2e:chunkserver-${E2E_OWNER:?run the stack through tests/run-e2e.sh}
     depends_on: [master]
     networks:
       - lizardfs
 
   client:
-    image: mwaeckerlin/lizardfs-client:mrw-privat
+    labels: *labels
+    # the image under test: built from this checkout under the tag of this checkout
+    image: ${E2E_CLIENT_IMAGE:?run the stack through tests/run-e2e.sh}
+    build:
+      context: ../..
     devices:
       - /dev/fuse
     cap_add:

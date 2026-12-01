@@ -1,6 +1,6 @@
 {
   "name": "@mwaeckerlin/lizardfs-client",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "scripts": {
     "build": "docker compose build",
     "build:doc": "plantuml -tsvg ARCHITECTURE.md",
@@ -9,9 +9,11 @@
     "start:dev": "docker compose up --build --force-recreate --remove-orphans",
     "stop": "docker compose down",
     "deploy": "docker compose push",
-    "test": "npm run test:docs && npm run test:image && npm run test:e2e",
+    "test": "npm run test:docs && npm run test:image && npm run test:ownership && npm run test:unprivileged && npm run test:e2e",
     "test:docs": "bash tests/docs-contract.sh",
-    "test:image": "npm run build && bash tests/image-contract.sh mwaeckerlin/lizardfs-client:mrw-privat",
+    "test:image": "npm run build && bash tests/image-check.sh",
+    "test:ownership": "bash tests/stack-ownership.sh",
+    "test:unprivileged": "bash tests/unprivileged-contract.sh",
     "test:e2e": "bash tests/run-e2e.sh"
   }
 }

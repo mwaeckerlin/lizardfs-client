@@ -9,16 +9,24 @@
 set -uo pipefail
 cd "$(dirname "$0")/e2e"
 
+source ../stack.sh
+stack_use lizardfs-client-e2e
 COMPOSE=(docker compose -f docker-compose.yml)
+# the images of this checkout: the client under test is built by this run, and
+# the container of the stack runs exactly that build
+export E2E_CLIENT_IMAGE="lizardfs-client-test:${E2E_OWNER}"
+STACK_IMAGES=("${E2E_CLIENT_IMAGE}" "mwaeckerlin/lizardfs-client-e2e:master-${E2E_OWNER}" "mwaeckerlin/lizardfs-client-e2e:chunkserver-${E2E_OWNER}")
 PASS=0
 FAIL=0
 
 _pass() { PASS=$((PASS + 1)); echo "  PASS  $1"; }
 _fail() { FAIL=$((FAIL + 1)); echo "  FAIL  $1: $2"; }
 
-cleanup() { "${COMPOSE[@]}" down -v --remove-orphans > /dev/null 2>&1; }
-trap cleanup EXIT
-cleanup
+# the stack and its volumes of this checkout; a stack of another owner stays
+cleanup() { stack_down && stack_image_rm "${STACK_IMAGES[@]}"; }
+cleanup || exit 1
+STACK_CLEANUP=cleanup
+trap stack_finish EXIT
 
 echo "==> LizardFS client end to end"
 "${COMPOSE[@]}" build || exit 1

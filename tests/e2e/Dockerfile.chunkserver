@@ -8,4 +8,5 @@ RUN apt-get update \
 RUN install -d -o lizardfs -g lizardfs /srv/chunks /var/lib/lizardfs \
     && echo /srv/chunks > /etc/lizardfs/mfshdd.cfg \
     && printf 'MASTER_HOST = master\nDATA_PATH = /var/lib/lizardfs\nHDD_CONF_FILENAME = /etc/lizardfs/mfshdd.cfg\n' > /etc/lizardfs/mfschunkserver.cfg
+USER lizardfs
 CMD ["lfschunkserver", "-c", "/etc/lizardfs/mfschunkserver.cfg", "-d", "start"]

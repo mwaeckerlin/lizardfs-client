@@ -1,3 +1,8 @@
+- 2026-12-01 **1.0.5**
+    - Test runners use private image tags and ownership-checked stacks, preserve foreign resources and report cleanup failures. Helper-user checks reject root overrides; master and chunk fixtures run as lizardfs while the client retains the permissions required for real FUSE mounts.
+    - Filesystem history links directly to the releases that renamed SaunaFS and its executables.
+    - The introduction explains why the build retains Ubuntu 20.04 for its client package.
+
 - 2026-12-01 **1.0.4**
     - Documentation explains migration settings, destination deletion and required host access, and updates the reference from SaunaFS to LeilFS
 

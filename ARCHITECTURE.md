@@ -34,7 +34,7 @@ The image mounts the file system through [FUSE](#fuse) (F1) and copies with `rsy
 
 ### 2.1 Technical constraints
 
-Only the release 20.04 of the [operating system distribution](#os-distribution) carries the client `lfsmount`; its newer releases carry none. The image is therefore built `FROM ubuntu:20.04`, keeps `bash` for its scripts, and runs as `root` with `/dev/fuse`, `SYS_ADMIN` and AppArmor unconfined, which [FUSE](#fuse) needs. Each of these departs from the rules of the family; the decision is open in [TODO.md](TODO.md).
+Ubuntu 20.04 provides the client `lfsmount`; Ubuntu 22.04 and later releases do not publish its package in the standard archive. The image therefore builds `FROM ubuntu:20.04`, keeps `bash` for its scripts, and runs as `root` with `/dev/fuse`, `SYS_ADMIN` and AppArmor unconfined, which [FUSE](#fuse) needs. Each of these departs from the rules of the family; the decision is open in [TODO.md](TODO.md).
 
 ### 2.2 Organisational constraints
 
@@ -189,7 +189,7 @@ Every setting is validated before anything is mounted, and a job reaches `rsync`
 
 ### 9.1 Release 20.04
 
-The client exists only in the release 20.04 of the [operating system distribution](#os-distribution), so the image stays on it for as long as data is migrated.
+Ubuntu 20.04 is the latest release with this client package in the [standard archive](https://launchpad.net/ubuntu/+source/lizardfs), so the image retains it for the existing migration commands.
 
 ### 9.2 Defaults of the former command
 

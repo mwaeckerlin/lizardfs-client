@@ -2,7 +2,7 @@
 
 **Access an existing LizardFS cluster and copy its files to another filesystem.**
 
-`mwaeckerlin/lizardfs-client` packages `lizardfs-client` and `rsync` on Ubuntu 20.04. Its mount and sync commands provide access to an existing cluster and support copying data to [CephFS](https://docs.ceph.com/en/latest/cephfs/) or another mounted target. The image retains Ubuntu 20.04 because its LizardFS packages are required by this build.
+`mwaeckerlin/lizardfs-client` packages `lizardfs-client` and `rsync` on Ubuntu 20.04. Its mount and sync commands provide access to an existing cluster and support copying data to [CephFS](https://docs.ceph.com/en/latest/cephfs/) or another mounted target. Ubuntu 22.04 and later releases do not publish this client package in the [standard archive](https://launchpad.net/ubuntu/+source/lizardfs), so the build retains Ubuntu 20.04.
 
 The accompanying article describes the existing installation: [Run a Stable LizardFS](https://marc.wäckerlin.ch/computer/run-a-stable-lizardfs).
 
@@ -99,6 +99,6 @@ The building blocks, the runs and the deployment are described in [ARCHITECTURE.
 
 [LizardFS](https://github.com/lizardfs/lizardfs) is an open-source distributed filesystem derived from [MooseFS](https://moosefs.com/). This image provides its existing client and does not migrate filesystem metadata or replace the cluster servers.
 
-[LeilFS](https://github.com/leil-io/leilfs), formerly SaunaFS, is maintained by Leil. Its [release notes](https://github.com/leil-io/leilfs/releases) describe the change from `saunafs-*` and `sfs*` executable names to `leil-*`. Compatibility with an existing LizardFS installation requires a separate migration assessment.
+[LeilFS](https://github.com/leil-io/leilfs) is maintained by Leil. The [5.9.0 release](https://github.com/leil-io/leilfs/releases/tag/v5.9.0) records its change of name from SaunaFS; [5.10.0](https://github.com/leil-io/leilfs/releases/tag/v5.10.0) describes the executable names changing from `saunafs-*` and `sfs*` to `leil-*`. Compatibility with an existing LizardFS installation requires a separate migration assessment.
 
 CephFS is the recommended migration target for this project. Mount the CephFS destination on the host and configure `SYNC_JOBS` to copy the required files there. The [CephFS documentation](https://docs.ceph.com/en/latest/cephfs/) covers destination setup and operation.

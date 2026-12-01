@@ -13,4 +13,5 @@ RUN printf '*\t/\trw,alldirs,maproot=0\n' > /etc/lizardfs/mfsexports.cfg \
     && cp /var/lib/lizardfs/metadata.mfs.empty /var/lib/lizardfs/metadata.mfs \
     && chown -R lizardfs:lizardfs /var/lib/lizardfs
 EXPOSE 9419 9420 9421
+USER lizardfs
 CMD ["lfsmaster", "-c", "/etc/lizardfs/mfsmaster.cfg", "-d", "start"]

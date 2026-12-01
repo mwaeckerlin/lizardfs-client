@@ -29,13 +29,19 @@ done
 # runs lizardfs-sync with lfsmount and rsync replaced by programs that print
 # the command line they receive; arguments before the image are docker options
 _effective() {
-    docker run --rm --pull=never --network none "$@" "${IMAGE}" '
+    local out rc
+    out=$(docker run --rm --pull=never --network none "$@" "${IMAGE}" '
         mkdir -p /tmp/shim
         for p in lfsmount rsync; do
             printf "#!/bin/sh\necho %s \"\$*\"\n" "$p" > /tmp/shim/$p
             chmod +x /tmp/shim/$p
         done
-        PATH=/tmp/shim:$PATH lizardfs-sync' 2>&1
+        PATH=/tmp/shim:$PATH lizardfs-sync' 2>&1)
+    rc=$?
+    printf '%s' "${out}"
+    # the status reaches a comparison that only reads the output as a line of it
+    [[ ${rc} -eq 0 ]] || printf '\n[docker run exited with status %s]' "${rc}"
+    return "${rc}"
 }
 
 _expect() {
@@ -62,7 +68,7 @@ _refused() {
     fi
 }
 
-CMD=$(docker image inspect -f '{{json .Config.Cmd}}' "${IMAGE}")
+CMD=$(docker image inspect -f '{{json .Config.Cmd}}' "${IMAGE}") || CMD="[docker image inspect failed] ${CMD}"
 _expect "default_command_runs_lizardfs_sync" '["lizardfs-sync"]' "${CMD}"
 
 _expect "default_mount_and_sync_jobs" "lfsmount -o rw,mfsmaster=universum,mfssubfolder=/volumes,mfsdelayedinit,nosuid,nodev,noatime,big_writes,mfschunkserverwriteto=40000,mfsioretries=120,mfschunkserverconnectreadto=20000,mfschunkserverwavereadto=5000,mfschunkservertotalreadto=20000 /mnt

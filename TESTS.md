@@ -1,6 +1,6 @@
 # Tests
 
-Register of all tests, sorted by the [FEATURES.md](FEATURES.md) number each test covers. `npm test` runs everything after `npm run build`. The guard `tests/docs-contract.sh` fails when a feature has no test entry here or a test carries a skip marker.
+Register of all tests, sorted by the [FEATURES.md](FEATURES.md) number each test covers. `npm test` builds the private images needed by its image and E2E checks. The guard `tests/docs-contract.sh` fails when a feature has no test entry here or a test carries a skip marker.
 
 ## Image contract
 
@@ -32,3 +32,14 @@ The configuration tests run `lizardfs-sync` with `lfsmount` and `rsync` replaced
 ## Workflow contract
 
 - **F3** `tests/workflow-contract.sh` of `mwaeckerlin/scratch`: the reusable workflow selects exactly the images a repository publishes; this repository calls it from `.github/workflows/docker.yml`.
+
+## Runner contracts
+
+These contracts check the test tools with synthetic Docker results; they do not replace the real image and E2E checks. Run them with `npm run test:ownership`.
+
+- `tests/stack-ownership.sh` checks the actual runner and cleanup helpers with a fake Docker command. Failed container listings, foreign owners, missing owner labels and mixed ownership leave the stack untouched; a held lock prevents a second invocation from changing it.
+- `tests/stack-ownership.sh` checks that failed initial cleanup stops startup, successful cleanup preserves a successful result, failed final cleanup makes a successful run fail, and an existing failure keeps its exit status. Image lookup failure is distinct from a successful empty listing; cleanup removes only the test image tags it owns.
+- `tests/image-check.sh` builds the private images passed to the image or configuration contract. The E2E runner builds its own stack images. The ownership suite checks the build/contract identity, the lock shared with the runner, successful empty image listings and failed image removal.
+- `tests/unprivileged-contract.sh`, run by `npm run test:unprivileged`, checks helper Dockerfiles and effective Compose users. The ownership fixtures cover missing users, later root declarations and explicit root overrides, plus valid unprivileged controls. The master and chunk fixtures run as `lizardfs`; the client retains `/dev/fuse` and `SYS_ADMIN` for the real mount checks.
+
+Run the full regression with `npm test`; individual groups have their own package.json scripts.
