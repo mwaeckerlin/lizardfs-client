@@ -1,3 +1,7 @@
+- 2026-12-01 **1.0.7**
+    - Image-check cleanup now finishes despite a second interruption, retaining its original status and checkout lock until removal completes.
+    - Interrupted image checks clean up their private client tag while retaining the interruption status. The test register covers exact image references, the retained lock during cleanup, foreign-tag preservation and INT interruption checks.
+
 - 2026-12-01 **1.0.6**
     - Test cleanup also verifies ownership of idle volumes and networks. Resources without matching ownership are retained and make the test run fail.
     - The test guide distinguishes declared container users from runtime checks and documents failed-command controls even when their output looks correct.
