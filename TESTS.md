@@ -9,6 +9,7 @@ The configuration tests run `lizardfs-sync` with `lfsmount` and `rsync` replaced
 - **F1** `tests/image-contract.sh` › lfsmount_installed.
 - **F2** `tests/image-contract.sh` › rsync_installed.
 - **F4, F5** `tests/image-contract.sh` › default_command_runs_lizardfs_sync: the image starts `lizardfs-sync` when no command is given.
+- **F4, F5** `tests/stack-ownership.sh` › failed_inspect_with_cmd_output_fails_the_default_command_case and failed_run_with_expected_output_fails_the_effective_case: a failed image inspection or container command fails the actual contract even when its output matches the expected command.
 - **F4, F5** `tests/image-contract.sh` › default_mount_and_sync_jobs: without configuration the mount and the five rsync jobs are byte for byte the command lines the image ran before they became configurable.
 - **F4, F5** `tests/image-contract.sh` › configured_mount_and_sync_jobs: a set master, subfolder, mount options and two jobs (with extra spaces, a trailing `;` and an `--exclude=*.log` pattern) reach `lfsmount` and `rsync` exactly.
 - **F4, F5** `tests/image-contract.sh` › empty_mount_options_and_sync_jobs: empty mount options mount with master and subfolder alone, and an empty job list runs no rsync.
@@ -37,9 +38,9 @@ The configuration tests run `lizardfs-sync` with `lfsmount` and `rsync` replaced
 
 These contracts check the test tools with synthetic Docker results; they do not replace the real image and E2E checks. Run them with `npm run test:ownership`.
 
-- `tests/stack-ownership.sh` checks the actual runner and cleanup helpers with a fake Docker command. Failed container listings, foreign owners, missing owner labels and mixed ownership leave the stack untouched; a held lock prevents a second invocation from changing it.
+- `tests/stack-ownership.sh` checks the actual runner and cleanup helpers with a fake Docker command. Failed container, volume or network listings, foreign owners, missing owner labels and mixed ownership leave the stack untouched. The volume/network cases include stacks with no containers and a successful cleanup control for owned resources. A held lock prevents a second invocation from changing the stack.
 - `tests/stack-ownership.sh` checks that failed initial cleanup stops startup, successful cleanup preserves a successful result, failed final cleanup makes a successful run fail, and an existing failure keeps its exit status. Image lookup failure is distinct from a successful empty listing; cleanup removes only the test image tags it owns.
 - `tests/image-check.sh` builds the private images passed to the image or configuration contract. The E2E runner builds its own stack images. The ownership suite checks the build/contract identity, the lock shared with the runner, successful empty image listings and failed image removal.
-- `tests/unprivileged-contract.sh`, run by `npm run test:unprivileged`, checks helper Dockerfiles and effective Compose users. The ownership fixtures cover missing users, later root declarations and explicit root overrides, plus valid unprivileged controls. The master and chunk fixtures run as `lizardfs`; the client retains `/dev/fuse` and `SYS_ADMIN` for the real mount checks.
+- `tests/unprivileged-contract.sh`, run by `npm run test:unprivileged`, checks helper Dockerfiles and configured Compose user values. The ownership fixtures cover missing users, later root declarations and explicit root overrides, plus valid unprivileged controls. The master and chunk fixtures run as `lizardfs`; the client retains `/dev/fuse` and `SYS_ADMIN` for the real mount checks.
 
 Run the full regression with `npm test`; individual groups have their own package.json scripts.

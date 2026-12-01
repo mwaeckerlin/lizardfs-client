@@ -23,10 +23,13 @@ stack_use() {
     fi
 }
 
-# stack_owned: the containers of the stack were listed, and every one of them
-# carries this checkout's owner label; no container, listed successfully, is an empty stack
+# stack_owned: the stack is empty or this checkout's. The containers, the volumes and
+# the networks of the project were listed, and every one of them carries this
+# checkout's owner label; a resource without the label, with another one, or a
+# listing that fails keeps everything. Volumes and networks are found by the
+# project label of Compose and by the name prefix `<project>_`.
 stack_owned() {
-    local listing id owner
+    local listing id name owner kind filter
     if ! listing=$(docker ps -a --filter "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME}" --format '{{.ID}} {{.Label "lizardfs-client.e2e-owner"}}'); then
         echo "the containers of the stack ${COMPOSE_PROJECT_NAME} could not be listed, so the stack stays" >&2
         return 1
@@ -38,6 +41,23 @@ stack_owned() {
             return 1
         fi
     done <<< "${listing}"
+    for kind in volume network; do
+        for filter in "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME}" "name=${COMPOSE_PROJECT_NAME}_"; do
+            if ! listing=$(docker "${kind}" ls --filter "${filter}" --format '{{.Name}} {{.Label "lizardfs-client.e2e-owner"}}'); then
+                echo "the ${kind}s of the stack ${COMPOSE_PROJECT_NAME} could not be listed, so the stack stays" >&2
+                return 1
+            fi
+            while read -r name owner; do
+                [[ -z "${name}" ]] && continue
+                # the name filter matches inside a name; only the prefix belongs to this project
+                [[ "${filter}" == name=* && "${name}" != "${COMPOSE_PROJECT_NAME}_"* ]] && continue
+                if [[ "${owner}" != "${E2E_OWNER}" ]]; then
+                    echo "the stack ${COMPOSE_PROJECT_NAME} holds the ${kind} ${name} of another owner or without an owner label and stays" >&2
+                    return 1
+                fi
+            done <<< "${listing}"
+        done
+    done
 }
 
 # stack_down: removes the stack of COMPOSE with its volumes, when it is this checkout's;

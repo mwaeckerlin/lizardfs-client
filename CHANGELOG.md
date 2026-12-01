@@ -1,4 +1,10 @@
+- 2026-12-01 **1.0.6**
+    - Test cleanup also verifies ownership of idle volumes and networks. Resources without matching ownership are retained and make the test run fail.
+    - The test guide distinguishes declared container users from runtime checks and documents failed-command controls even when their output looks correct.
+
 - 2026-12-01 **1.0.5**
+    - A push cancels the earlier automatic pipeline of its branch; runs started by a person retain their own group. Generated build files stay outside version control.
+    - Image checks reject failed inspections and commands even when they print the expected output.
     - Test runners use private image tags and ownership-checked stacks, preserve foreign resources and report cleanup failures. Helper-user checks reject root overrides; master and chunk fixtures run as lizardfs while the client retains the permissions required for real FUSE mounts.
     - Filesystem history links directly to the releases that renamed SaunaFS and its executables.
     - The introduction explains why the build retains Ubuntu 20.04 for its client package.

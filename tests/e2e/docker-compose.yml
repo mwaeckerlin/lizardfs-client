@@ -48,3 +48,4 @@ services:
 networks:
   lizardfs:
     internal: true
+    labels: *labels
