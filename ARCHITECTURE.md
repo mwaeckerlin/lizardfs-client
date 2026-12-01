@@ -5,7 +5,7 @@
 | Subject | Image `mwaeckerlin/lizardfs-client`, its mount and copy jobs and its build |
 | Reader | Administrator, developer |
 | Basis | Source, [FEATURES.md](FEATURES.md) and [TESTS.md](TESTS.md) of this repository |
-| Date | 2026-10-30 |
+| Date | 2026-12-01 |
 
 ## 1. Introduction and Goals
 
@@ -31,8 +31,6 @@ The image mounts the file system through [FUSE](#fuse) (F1) and copies with `rsy
 | Developer | Changes the image and runs `npm test` |
 
 ## 2. Architecture Constraints
-
-The constraints come from the client software and from the image family.
 
 ### 2.1 Technical constraints
 
@@ -91,8 +89,6 @@ client --> target : rsync
 
 ## 5. Building Block View
 
-The building blocks are the programs of the image.
-
 ### 5.1 Whitebox of the image
 
 ![Building blocks](architecture-building-blocks.svg)
@@ -128,8 +124,6 @@ sync --> rsync : one call per job
 
 ## 6. Runtime View
 
-The run below is the one the e2e tests walk.
-
 ### 6.1 Copy run
 
 1. `lizardfs-sync` splits `SYNC_JOBS` at `;` and line breaks and refuses an argument with a character outside its list.
@@ -142,7 +136,7 @@ The image is built and published by the workflow of the family and runs as one c
 
 ### 7.1 Build and publication
 
-A push to `master`, a manual start and the hourly check start `.github/workflows/docker.yml`, which calls the reusable workflow `docker-image.yml` of `mwaeckerlin/scratch`. The workflow builds every image of the compose file on one runner of the [source hosting and CI](#source-hosting) per architecture, amd64, runs `npm test` there, pushes the tested image under an architecture tag to the [container registry](#container-registry) and then joins the architectures under the tags `latest`, `YYYYMMDD`, `<version>` and `<version>-YYYYMMDD`, the version read from `package.json`. The hourly check builds only when a parent image or a download changed, or when the published image is a week old. Only amd64 is built: the master of the release 20.04 crashes on arm64, so an arm64 client has nothing to be tested against. The compose file names the image `mwaeckerlin/lizardfs-client:mrw-privat`, so the workflow publishes the tags of `mrw-privat`.
+A push to `master`, a manual start or the hourly check starts `.github/workflows/docker.yml`, which calls the shared workflow of `mwaeckerlin/scratch`. It builds and tests the Compose image on a native amd64 runner of the [source hosting and CI](#source-hosting), then pushes `mrw-privat-amd64` to the [container registry](#container-registry). Publication uses `mrw-privat`, `mrw-privat-YYYYMMDD`, `mrw-privat-<version>` and `mrw-privat-<version>-YYYYMMDD`; the version comes from `package.json`. The hourly check rebuilds for changed sources, a missing version tag or an image at least seven days old. Only amd64 is built because the Ubuntu 20.04 master used by the tests crashes on arm64.
 
 ![Build and publication](architecture-deployment.svg)
 
@@ -160,11 +154,11 @@ package "Source hosting and CI" {
   node "[[#source-hosting runner amd64]]" as amd64
 }
 package "Container registry" {
-  artifact "[[#container-registry mwaeckerlin/lizardfs-client]]\nlatest, <version>, YYYYMMDD" as img
+  artifact "[[#container-registry mwaeckerlin/lizardfs-client]]\nmrw-privat, version, date" as img
 }
 src --> wf : push to master,\nhourly check
 wf --> amd64 : build, npm test
-amd64 --> img : latest-amd64
+amd64 --> img : mrw-privat-amd64
 @enduml
 ```
 
@@ -183,8 +177,6 @@ amd64 --> img : latest-amd64
 
 ## 8. Cross-cutting Concepts
 
-The concepts below apply to every building block.
-
 ### 8.1 Security
 
 Every setting is validated before anything is mounted, and a job reaches `rsync` without a shell, so a value cannot run a command (F4, F5). The rights the container needs for [FUSE](#fuse) are the price of the mount.
@@ -195,8 +187,6 @@ Every setting is validated before anything is mounted, and a job reaches `rsync`
 
 ## 9. Architecture Decisions
 
-The decisions below shape the image.
-
 ### 9.1 Release 20.04
 
 The client exists only in the release 20.04 of the [operating system distribution](#os-distribution), so the image stays on it for as long as data is migrated.
@@ -206,8 +196,6 @@ The client exists only in the release 20.04 of the [operating system distributio
 The defaults of `SYNC_JOBS` and of the mount reproduce the command line of the image before the settings existed, so a deployment without settings runs as before.
 
 ## 10. Quality Requirements
-
-The scenarios below are measured by the tests named.
 
 ### 10.1 Quality scenarios
 
@@ -227,8 +215,6 @@ The release 20.04 of the operating system distribution receives no more updates 
 
 ## 12. Glossary
 
-The terms of this document and the providers of its external dependencies.
-
 ### 12.1 Terms
 
 | Term | Meaning |
@@ -237,11 +223,9 @@ The terms of this document and the providers of its external dependencies.
 
 ### 12.2 Logical designations
 
-The external dependencies stand under their function in this document; the table names who provides them.
-
 | Logical designation | Description | Company in the UK | Company in Switzerland |
 | --- | --- | --- | --- |
 | <a id="source-hosting"></a>Source hosting and CI | Holds the git repository and runs the workflow on its runners for amd64 and arm64 | GitHub, Inc. | GitHub, Inc. |
 | <a id="container-registry"></a>Container registry | Serves the published images and the parent images a build pulls | Docker, Inc. | Docker, Inc. |
-| <a id="distributed-file-system"></a>Distributed file system software | LizardFS master, chunk servers and the client `lfsmount` | Skytechnology, part of Seagate Technology | Skytechnology, part of Seagate Technology |
+| <a id="distributed-file-system"></a>Distributed file system software | LizardFS master, chunk servers and the client `lfsmount` | LizardFS project | LizardFS project |
 | <a id="os-distribution"></a>Operating system distribution | The release 20.04 with the packages `lizardfs-client` and `rsync` | Canonical Group Limited | Canonical Group Limited |

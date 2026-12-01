@@ -1,14 +1,14 @@
 # LizardFS Client
 
-Mount and access your LizardFS filesystems in Docker.
+**Access an existing LizardFS cluster and copy its files to another filesystem.**
 
-LizardFS is no longer supported in new Ubuntu versions. To still access an existing LizardFS installation, this Docker image provides `lizardfs-client` and `rsync` on Ubuntu 20.04. It is mainly intended to migrate data from LizardFS to a new [CephFS](https://docs.ceph.com/en/latest/cephfs/) setup.
+`mwaeckerlin/lizardfs-client` packages `lizardfs-client` and `rsync` on Ubuntu 20.04. Its mount and sync commands provide access to an existing cluster and support copying data to [CephFS](https://docs.ceph.com/en/latest/cephfs/) or another mounted target. The image retains Ubuntu 20.04 because its LizardFS packages are required by this build.
 
-See also my blog post: [Run a Stable LizardFS](https://marc.wäckerlin.ch/computer/run-a-stable-lizardfs)
+The accompanying article describes the existing installation: [Run a Stable LizardFS](https://marc.wäckerlin.ch/computer/run-a-stable-lizardfs).
 
-I now recommend migrating to CephFS — that is also why I created this image, to bring my CephFS and my old LizardFS together.
+## Operators
 
-## Mount Command
+### Mount command
 
 After starting the container, mount LizardFS with:
 
@@ -22,9 +22,9 @@ lfsmount -o rw,mfsmaster=universum,mfssubfolder=/volumes,mfsdelayedinit,nosuid,n
 lizardfs-mount
 ```
 
-## Start the Container
+### Container startup
 
-My CephFS is mounted on `/srv`, so I mount it into the container to be able to back up LizardFS data to CephFS:
+This example assumes CephFS is mounted at `/srv` on the host and makes it available at the same path in the container:
 
 ```sh
 docker run -it --rm --name lizard --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor:unconfined -v /srv:/srv mwaeckerlin/lizardfs-client:mrw-privat
@@ -32,9 +32,9 @@ docker run -it --rm --name lizard --device /dev/fuse --cap-add SYS_ADMIN --secur
 
 Without a command, the container runs `lizardfs-sync`: it mounts the LizardFS on `/mnt` as `lizardfs-mount` does, then runs the rsync jobs of `SYNC_JOBS` one after the other. A job that fails does not stop the jobs after it, and the container exits with the status of the last job. When the mount fails, no job runs and the container exits with the error of `lfsmount`.
 
-## Configuration
+### Configuration
 
-Every setting is an environment variable with a default; the defaults reproduce the mount and the jobs this image has always run. A value is checked before it reaches `lfsmount` or `rsync`, and a refused value stops the container with a message that names the variable, before anything is mounted.
+Environment variables configure the mount and sync jobs. Their defaults preserve the existing installation's host names and paths, including jobs that delete files from their destinations. Set these variables for the source cluster and target directories before using the sync command elsewhere. Values are checked before they reach `lfsmount` or `rsync`; a refused value stops the container before mounting and identifies the variable.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ The arguments of a job reach `rsync` without a shell: there is no quoting, no va
 docker run --rm --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor:unconfined -v /srv:/srv -e LFS_MASTER=lfs-master -e LFS_SUBFOLDER=/ -e "SYNC_JOBS=-avP --delete-after /mnt/projects/ /srv/projects/; -avP /mnt/archive/ /srv/archive/" mwaeckerlin/lizardfs-client:mrw-privat
 ```
 
-## Build and Run
+### Interactive access
 
 Build the image locally:
 
@@ -67,7 +67,7 @@ Build the image locally:
 npm run build
 ```
 
-Run the container and connect to it interactively (my CephFS is mounted at `/srv`):
+The repository's Compose service opens an interactive shell:
 
 ```sh
 docker compose run --rm lizardfs-client bash
@@ -79,7 +79,11 @@ Alternatively, using `docker run` directly:
 docker run -it --rm --name lizard --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor:unconfined -v /srv:/srv mwaeckerlin/lizardfs-client:mrw-privat bash
 ```
 
-Once inside the container, mount your LizardFS volume (see [Mount Command](#mount-command) above), then use `rsync` to copy data to your target path.
+Inside the container, run `lizardfs-mount`, then use `rsync` to copy files to the mounted target.
+
+### Host access
+
+The mount examples require `/dev/fuse`, `SYS_ADMIN` and an unconfined AppArmor profile. These grant the container additional host access for mounting; the shared `/srv` path also permits writes to host storage. Run this migration tool on the host and storage selected for the transfer.
 
 ## Development
 
@@ -91,12 +95,10 @@ npm test
 
 The building blocks, the runs and the deployment are described in [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## LizardFS History
+## Filesystem projects
 
-LizardFS is a fork of [MooseFS](https://moosefs.com/), an open-source distributed file system. The fork was created to add new features and fix bugs that were not being addressed in the original project. LizardFS was developed and maintained by Skytechnology, a Polish company that built a community and commercial offering around the software.
+[LizardFS](https://github.com/lizardfs/lizardfs) is an open-source distributed filesystem derived from [MooseFS](https://moosefs.com/). This image provides its existing client and does not migrate filesystem metadata or replace the cluster servers.
 
-In 2019, Skytechnology was acquired by [Seagate Technology](https://www.seagate.com/), the well-known hard drive manufacturer. Seagate initially continued development under the LizardFS brand, but over time the project received less attention and Ubuntu dropped it from their official repositories starting with Ubuntu 22.04.
+[LeilFS](https://github.com/leil-io/leilfs), formerly SaunaFS, is maintained by Leil. Its [release notes](https://github.com/leil-io/leilfs/releases) describe the change from `saunafs-*` and `sfs*` executable names to `leil-*`. Compatibility with an existing LizardFS installation requires a separate migration assessment.
 
-A community fork called [SaunaFS](https://github.com/leil-io/saunafs) has emerged as a potential continuation of LizardFS. It is led by [Alexander Ragel](https://www.linkedin.com/in/ACoAAAFGScQBvoyVjykmiTDUk1T1XML9F05h47U) and the team at Leil IO, who are actively developing and maintaining the project. SaunaFS aims to modernize the codebase and keep the spirit of LizardFS alive. If you are looking for a community-driven successor to LizardFS, SaunaFS is worth evaluating — it appears to be a legitimate and serious continuation, though it is still maturing.
-
-For anyone running a Docker Swarm or any production workload requiring a stable, distributed cloud filesystem, I recommend migrating to **CephFS**. CephFS is actively maintained, widely supported, and available in current Ubuntu releases. It provides comparable (and often superior) features to LizardFS, with a large community and long-term support from the Ceph Foundation.
+CephFS is the recommended migration target for this project. Mount the CephFS destination on the host and configure `SYNC_JOBS` to copy the required files there. The [CephFS documentation](https://docs.ceph.com/en/latest/cephfs/) covers destination setup and operation.
