@@ -1,3 +1,6 @@
+- 2026-12-01 **1.0.9**
+    - `npm test` no longer builds the product image before its checks, which build their own private test image; the extra build resolved the parent images again and could build the whole image a second time in the pipeline
+
 - 2026-12-01 **1.0.8**
     - E2E cleanup now finishes despite further INT or TERM signals, retaining the original result and checkout lock until removal ends. Controlled runner and image-check cases cover both signals; the runner's lock probe waits for the final removal after the build.
 
